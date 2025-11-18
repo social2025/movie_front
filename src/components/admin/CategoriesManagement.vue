@@ -49,7 +49,12 @@
                 :class="themeStore.isDarkMode ? 'bg-gray-800' : 'bg-white'">
               <td class="px-6 py-4" :class="themeStore.isDarkMode ? 'text-gray-100' : 'text-gray-900'">{{ category.name }}</td>
               <td class="px-6 py-4">
-                <img :src="category.imageUrl" alt="Category Image" class="h-10 w-16 object-cover rounded-lg" />
+                <img 
+                  :src="category.imageUrl || '/moviehub.png'" 
+                  :alt="category.name"
+                  class="h-10 w-16 object-cover rounded-lg" 
+                  @error="$event.target.src = '/moviehub.png'"
+                />
               </td>
               <td class="px-6 py-4" :class="themeStore.isDarkMode ? 'text-gray-100' : 'text-gray-900'">{{ category.movieCount }}</td>
               <td class="px-6 py-4">
@@ -62,6 +67,33 @@
         <div v-if="categories.length === 0" class="text-center py-8 text-gray-400">No categories found.</div>
       </div>
     </div>
+
+    <div v-if="showCategoryModal" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+      <div class="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 w-full max-w-md relative">
+        <h2 class="text-xl font-bold mb-4" :class="themeStore.isDarkMode ? 'text-white' : 'text-gray-900'">
+          {{ isEditMode ? 'Edit Category' : 'Add New Category' }}
+        </h2>
+        <form @submit.prevent="saveCategory" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium mb-1" :class="themeStore.isDarkMode ? 'text-gray-300' : 'text-gray-700'">Name</label>
+            <input v-model="categoryForm.name" type="text" class="w-full px-3 py-2 rounded border focus:ring-2 focus:ring-green-500" :class="themeStore.isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'" required />
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1" :class="themeStore.isDarkMode ? 'text-gray-300' : 'text-gray-700'">Image</label>
+            <Upload v-model:uploadedImageUrl="categoryForm.imageUrl" />
+          </div>
+          <div class="flex justify-end space-x-2 mt-4">
+            <button type="button" @click="closeCategoryModal" class="px-4 py-2 rounded border" :class="themeStore.isDarkMode ? 'border-gray-600 text-gray-300 hover:bg-gray-700' : 'border-gray-300 text-gray-700 hover:bg-gray-50'">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded bg-green-500 text-white hover:bg-green-600">{{ isEditMode ? 'Update' : 'Create' }}</button>
+          </div>
+        </form>
+        <button @click="closeCategoryModal" class="absolute top-2 right-2 p-2 rounded hover:bg-gray-200 dark:hover:bg-gray-700">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -69,25 +101,57 @@
 import { ref, onMounted } from 'vue'
 import { useThemeStore } from '@/stores/theme'
 import { adminAPI } from '@/utils/api'
+import Upload from '../Upload.vue'
 
 const themeStore = useThemeStore()
 const categories = ref([])
 const isLoading = ref(false)
 const error = ref('')
+const showCategoryModal = ref(false)
+const isEditMode = ref(false)
+const categoryForm = ref({
+  id: null,
+  name: '',
+  imageUrl: ''
+})
 
 const loadCategories = async () => {
   try {
     isLoading.value = true
     error.value = ''
-    const response = await adminAPI.categories.getAll({ page: 0, size: 20, sortBy: 'name', sortDir: 'asc' })
-    // Defensive: check for paginated structure
-    if (response && response.data && Array.isArray(response.data.content)) {
-      categories.value = response.data.content
+    
+    // Your backend returns ApiResponse.success(categoryService.getAllCategories())
+    // Expected structure: { "status": "success", "data": [...] }
+    const response = await adminAPI.categories.getAll()
+    console.log('Categories API response:', response)
+    
+    let categoriesData = []
+    
+    // Handle your backend response structure
+    if (response && response.data && Array.isArray(response.data)) {
+      // Direct array in data property
+      categoriesData = response.data
+    } else if (Array.isArray(response)) {
+      // Direct array response
+      categoriesData = response
+    } else if (response && response.data && response.data.content && Array.isArray(response.data.content)) {
+      // Paginated response (just in case)
+      categoriesData = response.data.content
     } else {
-      categories.value = []
-      error.value = 'No categories found or invalid response format.'
-      console.warn('Categories response:', response)
+      console.warn('Categories response not in expected format:', response)
+      categoriesData = []
     }
+    
+    // Map the categories to ensure we have the required properties
+    categories.value = categoriesData.map(category => ({
+      id: category.id,
+      name: category.name || 'Unnamed Category',
+      imageUrl: category.imageUrl || '/moviehub.png', // Fallback image
+      movieCount: category.movieCount || 0
+    }))
+    
+    console.log('Loaded categories:', categories.value.length)
+    
   } catch (err) {
     error.value = 'Failed to load categories. Please check your admin permissions.'
     categories.value = []
@@ -97,17 +161,59 @@ const loadCategories = async () => {
   }
 }
 
-const openAddCategory = () => {
-  // TODO: Implement add category modal
-  alert('Add category modal not implemented yet.')
+function openAddCategory() {
+  isEditMode.value = false
+  categoryForm.value = { id: null, name: '', imageUrl: '' }
+  showCategoryModal.value = true
 }
-const editCategory = (category) => {
-  // TODO: Implement edit category modal
-  alert('Edit category modal not implemented yet.')
+
+function editCategory(category) {
+  isEditMode.value = true
+  categoryForm.value = { id: category.id, name: category.name, imageUrl: category.imageUrl || '' }
+  showCategoryModal.value = true
 }
-const deleteCategory = (category) => {
-  // TODO: Implement delete category logic
-  alert('Delete category not implemented yet.')
+
+function closeCategoryModal() {
+  showCategoryModal.value = false
+}
+
+async function saveCategory() {
+  if (!categoryForm.value.name.trim()) {
+    alert('Category name is required')
+    return
+  }
+  try {
+    if (isEditMode.value) {
+      await adminAPI.categories.update(categoryForm.value.id, {
+        name: categoryForm.value.name.trim(),
+        imageUrl: categoryForm.value.imageUrl || null
+      })
+      alert('Category updated successfully!')
+    } else {
+      await adminAPI.categories.create({
+        name: categoryForm.value.name.trim(),
+        imageUrl: categoryForm.value.imageUrl || null
+      })
+      alert('Category created successfully!')
+    }
+    closeCategoryModal()
+    loadCategories()
+  } catch (err) {
+    alert('Failed to save category: ' + (err.message || 'Unknown error'))
+  }
+}
+
+const deleteCategory = async (category) => {
+  if (confirm(`Are you sure you want to delete "${category.name}"? This action cannot be undone.`)) {
+    try {
+      await adminAPI.categories.delete(category.id)
+      alert('Category deleted successfully!')
+      loadCategories() // Reload the list
+    } catch (err) {
+      console.error('Error deleting category:', err)
+      alert('Failed to delete category: ' + (err.message || 'Unknown error'))
+    }
+  }
 }
 
 onMounted(() => {

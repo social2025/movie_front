@@ -44,18 +44,7 @@
           </div>
         </div>
         
-        <!-- Movie Filter -->
-        <select
-          v-model="selectedMovieId"
-          class="px-4 py-2 rounded-lg border transition-all duration-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          :class="themeStore.isDarkMode 
-            ? 'bg-gray-700 border-gray-600 text-white' 
-            : 'bg-white border-gray-300 text-gray-900'">
-          <option value="">All Shows</option>
-          <option v-for="movie in tvShows" :key="movie.id" :value="movie.id">
-            {{ movie.title }}
-          </option>
-        </select>
+
 
         <!-- Season Filter -->
         <select
@@ -206,7 +195,7 @@
           No episodes found
         </p>
         <p class="text-sm" :class="themeStore.isDarkMode ? 'text-gray-500' : 'text-gray-600'">
-          {{ searchQuery || selectedMovieId || selectedSeason 
+          {{ searchQuery || selectedSeason 
              ? 'Try adjusting your search or filters' 
              : 'Get started by adding your first episode' }}
         </p>
@@ -214,32 +203,115 @@
     </div>
 
     <!-- Pagination -->
-    <div v-if="filteredEpisodes.length > itemsPerPage" 
-         class="flex items-center justify-between">
-      <div class="text-sm" :class="themeStore.isDarkMode ? 'text-gray-400' : 'text-gray-600'">
-        Showing {{ ((currentPage - 1) * itemsPerPage) + 1 }} to 
-        {{ Math.min(currentPage * itemsPerPage, filteredEpisodes.length) }} of 
-        {{ filteredEpisodes.length }} results
-      </div>
-      <div class="flex space-x-2">
-        <button 
-          @click="currentPage--"
-          :disabled="currentPage === 1"
-          class="px-4 py-2 text-sm rounded-lg border transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-          :class="themeStore.isDarkMode 
-            ? 'bg-gray-700 border-gray-600 text-gray-300 hover:bg-gray-600' 
-            : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'">
-          Previous
-        </button>
-        <button 
-          @click="currentPage++"
-          :disabled="currentPage === totalPages"
-          class="px-4 py-2 text-sm rounded-lg border transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-          :class="themeStore.isDarkMode 
-            ? 'bg-gray-700 border-gray-600 text-gray-300 hover:bg-gray-600' 
-            : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'">
-          Next
-        </button>
+    <div v-if="filteredEpisodes.length > 0" 
+         class="backdrop-blur-md rounded-xl p-4 shadow-lg border"
+         :class="themeStore.isDarkMode 
+           ? 'bg-gray-800/30 border-gray-700/50' 
+           : 'bg-white/30 border-gray-200/50'">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <!-- Results info -->
+        <div class="text-sm" :class="themeStore.isDarkMode ? 'text-gray-400' : 'text-gray-600'">
+          Showing {{ ((currentPage - 1) * itemsPerPage) + 1 }} to 
+          {{ Math.min(currentPage * itemsPerPage, filteredEpisodes.length) }} of 
+          {{ filteredEpisodes.length }} episodes
+        </div>
+        
+        <!-- Pagination Controls -->
+        <div class="flex items-center space-x-1">
+          <!-- First Page Button -->
+          <button 
+            @click="currentPage = 1"
+            :disabled="currentPage === 1 || totalPages <= 1"
+            class="p-2 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            :class="themeStore.isDarkMode 
+              ? 'text-gray-300 hover:bg-gray-700 disabled:hover:bg-transparent' 
+              : 'text-gray-700 hover:bg-gray-100 disabled:hover:bg-transparent'"
+            title="First Page">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
+            </svg>
+          </button>
+          
+          <!-- Previous Button -->
+          <button 
+            @click="currentPage--"
+            :disabled="currentPage === 1 || totalPages <= 1"
+            class="px-3 py-2 text-sm rounded-lg border transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            :class="themeStore.isDarkMode 
+              ? 'bg-gray-700 border-gray-600 text-gray-300 hover:bg-gray-600 disabled:hover:bg-gray-700' 
+              : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50 disabled:hover:bg-white'">
+            Previous
+          </button>
+          
+          <!-- Page Numbers -->
+          <div class="flex items-center space-x-1">
+            <template v-for="page in visiblePages" :key="page">
+              <span 
+                v-if="page === '...'"
+                class="px-2 py-1 text-sm" 
+                :class="themeStore.isDarkMode ? 'text-gray-500' : 'text-gray-400'">
+                ...
+              </span>
+              <button
+                v-else
+                @click="currentPage = page"
+                class="px-3 py-2 text-sm rounded-lg border transition-all duration-200 min-w-[40px]"
+                :class="currentPage === page 
+                  ? (themeStore.isDarkMode 
+                    ? 'bg-purple-600 border-purple-600 text-white' 
+                    : 'bg-purple-500 border-purple-500 text-white')
+                  : (themeStore.isDarkMode 
+                    ? 'bg-gray-700 border-gray-600 text-gray-300 hover:bg-gray-600' 
+                    : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50')">
+                {{ page }}
+              </button>
+            </template>
+          </div>
+          
+          <!-- Next Button -->
+          <button 
+            @click="currentPage++"
+            :disabled="currentPage === totalPages || totalPages <= 1"
+            class="px-3 py-2 text-sm rounded-lg border transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            :class="themeStore.isDarkMode 
+              ? 'bg-gray-700 border-gray-600 text-gray-300 hover:bg-gray-600 disabled:hover:bg-gray-700' 
+              : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50 disabled:hover:bg-white'">
+            Next
+          </button>
+          
+          <!-- Last Page Button -->
+          <button 
+            @click="currentPage = totalPages"
+            :disabled="currentPage === totalPages || totalPages <= 1"
+            class="p-2 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            :class="themeStore.isDarkMode 
+              ? 'text-gray-300 hover:bg-gray-700 disabled:hover:bg-transparent' 
+              : 'text-gray-700 hover:bg-gray-100 disabled:hover:bg-transparent'"
+            title="Last Page">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
+            </svg>
+          </button>
+        </div>
+        
+        <!-- Items per page selector -->
+        <div class="flex items-center space-x-2">
+          <label class="text-sm" :class="themeStore.isDarkMode ? 'text-gray-400' : 'text-gray-600'">
+            Per page:
+          </label>
+          <select
+            v-model="itemsPerPage"
+            @change="currentPage = 1"
+            class="px-2 py-1 text-sm rounded border transition-all duration-200"
+            :class="themeStore.isDarkMode 
+              ? 'bg-gray-700 border-gray-600 text-white' 
+              : 'bg-white border-gray-300 text-gray-900'">
+            <option :value="10">10</option>
+            <option :value="20">20</option>
+            <option :value="50">50</option>
+            <option :value="100">100</option>
+          </select>
+        </div>
       </div>
     </div>
 
@@ -264,59 +336,170 @@
         </div>
         
         <form @submit.prevent="saveEpisode" class="space-y-4">
-          <!-- Title -->
-          <div>
-            <label class="block text-sm font-medium mb-2" 
-                   :class="themeStore.isDarkMode ? 'text-gray-300' : 'text-gray-700'">
-              Episode Title *
-            </label>
-            <input
-              v-model="formData.title"
-              type="text"
-              required
-              class="w-full px-3 py-2 rounded-lg border transition-all duration-300 focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-              :class="themeStore.isDarkMode 
-                ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400' 
-                : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500'"
-              placeholder="Enter episode title"
-            />
-          </div>
-
-          <!-- Description -->
-          <div>
-            <label class="block text-sm font-medium mb-2" 
-                   :class="themeStore.isDarkMode ? 'text-gray-300' : 'text-gray-700'">
-              Description
-            </label>
-            <textarea
-              v-model="formData.description"
-              rows="3"
-              class="w-full px-3 py-2 rounded-lg border transition-all duration-300 focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-              :class="themeStore.isDarkMode 
-                ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400' 
-                : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500'"
-              placeholder="Enter episode description"
-            ></textarea>
-          </div>
-
-          <!-- Movie Selection -->
+          <!-- Movie Selection with Search -->
           <div>
             <label class="block text-sm font-medium mb-2" 
                    :class="themeStore.isDarkMode ? 'text-gray-300' : 'text-gray-700'">
               TV Show *
             </label>
-            <select
-              v-model="formData.movieId"
-              required
-              class="w-full px-3 py-2 rounded-lg border transition-all duration-300 focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-              :class="themeStore.isDarkMode 
-                ? 'bg-gray-700 border-gray-600 text-white' 
-                : 'bg-white border-gray-300 text-gray-900'">
-              <option value="">Select TV Show</option>
-              <option v-for="movie in tvShows" :key="movie.id" :value="movie.id">
-                {{ movie.title }}
-              </option>
-            </select>
+            <div class="relative" data-movie-dropdown>
+              <div class="relative">
+                <input
+                  v-model="movieSearchQuery"
+                  type="text"
+                  @focus="showMovieDropdown = true"
+                  @input="filterMovies"
+                  @keydown.escape="closeMovieDropdown"
+                  class="w-full px-3 py-2 pr-10 rounded-lg border transition-all duration-300 focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  :class="themeStore.isDarkMode 
+                    ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400' 
+                    : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500'"
+                  placeholder="Search for TV shows..."
+                />
+                
+                <!-- Clear button -->
+                <button
+                  v-if="movieSearchQuery"
+                  @click="clearMovieSelection"
+                  type="button"
+                  class="absolute right-2 top-1/2 transform -translate-y-1/2 p-1 rounded-full hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+                >
+                  <svg class="w-4 h-4" :class="themeStore.isDarkMode ? 'text-gray-400' : 'text-gray-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                  </svg>
+                </button>
+              </div>
+              
+              <!-- Dropdown for movie selection -->
+              <div 
+                v-if="showMovieDropdown"
+                class="absolute top-full left-0 right-0 mt-1 backdrop-blur-md border rounded-lg shadow-lg z-50 max-h-80 overflow-y-auto"
+                :class="themeStore.isDarkMode 
+                  ? 'bg-gray-800/90 border-gray-600/50' 
+                  : 'bg-white/90 border-gray-200/50'"
+              >
+                <!-- Search results info -->
+                <div v-if="movieSearchQuery.trim()" class="p-2 border-b" 
+                     :class="themeStore.isDarkMode ? 'border-gray-600/50' : 'border-gray-200/50'">
+                  <div class="text-xs font-medium" 
+                       :class="themeStore.isDarkMode ? 'text-gray-300' : 'text-gray-600'">
+                    {{ filteredTvShows.length }} TV show(s) found
+                  </div>
+                </div>
+                
+                <!-- Movie options -->
+                <div v-if="filteredTvShows.length > 0" class="max-h-64 overflow-y-auto">
+                  <div 
+                    v-for="movie in filteredTvShows.slice(0, 15)" 
+                    :key="movie.id"
+                    @click="selectMovie(movie)"
+                    class="flex items-center p-3 cursor-pointer transition-colors duration-200 border-b last:border-b-0"
+                    :class="[
+                      themeStore.isDarkMode 
+                        ? 'hover:bg-gray-700/50 border-gray-700/30' 
+                        : 'hover:bg-gray-100/80 border-gray-100/50',
+                      formData.movieId === movie.id 
+                        ? (themeStore.isDarkMode ? 'bg-purple-900/30' : 'bg-purple-100/50')
+                        : ''
+                    ]"
+                  >
+                    <img 
+                      :src="movie.poster || '/moviehub.png'" 
+                      :alt="movie.title"
+                      class="w-12 h-16 object-cover rounded mr-3 flex-shrink-0"
+                      @error="$event.target.src = '/moviehub.png'"
+                    >
+                    <div class="flex-1 min-w-0">
+                      <div class="font-medium text-sm truncate"
+                           :class="themeStore.isDarkMode ? 'text-white' : 'text-gray-900'">
+                        {{ movie.title }}
+                      </div>
+                      <div class="text-xs mt-1 truncate"
+                           :class="themeStore.isDarkMode ? 'text-gray-400' : 'text-gray-500'">
+                        {{ movie.year || 'Unknown year' }} • {{ movie.genre || movie.categoryName || 'TV Show' }}
+                      </div>
+                    </div>
+                    <div v-if="formData.movieId === movie.id" class="ml-2">
+                      <svg class="w-4 h-4 text-purple-500" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- No results message -->
+                <div v-else-if="movieSearchQuery.trim()" class="p-4 text-center">
+                  <div class="text-sm" 
+                       :class="themeStore.isDarkMode ? 'text-gray-400' : 'text-gray-500'">
+                    No TV shows found for "{{ movieSearchQuery }}"
+                  </div>
+                  <div class="text-xs mt-1" 
+                       :class="themeStore.isDarkMode ? 'text-gray-500' : 'text-gray-400'">
+                    Try a different search term
+                  </div>
+                </div>
+                
+                <!-- Initial state - show all -->
+                <div v-else-if="tvShows.length > 0" class="max-h-64 overflow-y-auto">
+                  <div 
+                    v-for="movie in tvShows.slice(0, 10)" 
+                    :key="movie.id"
+                    @click="selectMovie(movie)"
+                    class="flex items-center p-3 cursor-pointer transition-colors duration-200 border-b last:border-b-0"
+                    :class="[
+                      themeStore.isDarkMode 
+                        ? 'hover:bg-gray-700/50 border-gray-700/30' 
+                        : 'hover:bg-gray-100/80 border-gray-100/50',
+                      formData.movieId === movie.id 
+                        ? (themeStore.isDarkMode ? 'bg-purple-900/30' : 'bg-purple-100/50')
+                        : ''
+                    ]"
+                  >
+                    <img 
+                      :src="movie.poster || '/moviehub.png'" 
+                      :alt="movie.title"
+                      class="w-12 h-16 object-cover rounded mr-3 flex-shrink-0"
+                      @error="$event.target.src = '/moviehub.png'"
+                    >
+                    <div class="flex-1 min-w-0">
+                      <div class="font-medium text-sm truncate"
+                           :class="themeStore.isDarkMode ? 'text-white' : 'text-gray-900'">
+                        {{ movie.title }}
+                      </div>
+                      <div class="text-xs mt-1 truncate"
+                           :class="themeStore.isDarkMode ? 'text-gray-400' : 'text-gray-500'">
+                        {{ movie.year || 'Unknown year' }} • {{ movie.genre || movie.categoryName || 'TV Show' }}
+                      </div>
+                    </div>
+                    <div v-if="formData.movieId === movie.id" class="ml-2">
+                      <svg class="w-4 h-4 text-purple-500" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                      </svg>
+                    </div>
+                  </div>
+                  
+                  <div v-if="tvShows.length > 10" class="p-2 text-center border-t" 
+                       :class="themeStore.isDarkMode ? 'border-gray-600/50' : 'border-gray-200/50'">
+                    <div class="text-xs" 
+                         :class="themeStore.isDarkMode ? 'text-gray-400' : 'text-gray-500'">
+                      Type to search through {{ tvShows.length }} TV shows
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- No TV shows available -->
+                <div v-else class="p-4 text-center">
+                  <div class="text-sm" 
+                       :class="themeStore.isDarkMode ? 'text-gray-400' : 'text-gray-500'">
+                    No TV shows available
+                  </div>
+                  <div class="text-xs mt-1" 
+                       :class="themeStore.isDarkMode ? 'text-gray-500' : 'text-gray-400'">
+                    Make sure movies are categorized as TV shows
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- Season and Episode Numbers -->
@@ -443,10 +626,9 @@ const episodes = ref([])
 const tvShows = ref([])
 const isLoading = ref(true)
 const searchQuery = ref('')
-const selectedMovieId = ref('')
 const selectedSeason = ref('')
 const currentPage = ref(1)
-const itemsPerPage = ref(10)
+const itemsPerPage = ref(20)
 const showAddForm = ref(false)
 const editingEpisode = ref(null)
 const error = ref('')
@@ -454,8 +636,6 @@ const isDeleting = ref(false)
 
 // Form data for add/edit
 const formData = ref({
-  title: '',
-  description: '',
   movieId: '',
   seasonNumber: 1,
   episodeNumber: 1,
@@ -464,39 +644,49 @@ const formData = ref({
   thumbnailUrl: ''
 })
 
+// Movie search functionality
+const movieSearchQuery = ref('')
+const showMovieDropdown = ref(false)
+const selectedMovieTitle = ref('')
+const filteredTvShows = ref([])
+
 // Watch for search/filter changes to reset pagination
-watch([searchQuery, selectedMovieId, selectedSeason], () => {
+watch([searchQuery, selectedSeason, itemsPerPage], () => {
   currentPage.value = 1
 })
 
 // Computed properties
 const filteredEpisodes = computed(() => {
   let filtered = episodes.value
+  console.log('Starting with episodes count:', filtered.length)
 
   if (searchQuery.value) {
     const query = searchQuery.value.toLowerCase()
     filtered = filtered.filter(episode => 
       episode.title?.toLowerCase().includes(query) ||
-      episode.description?.toLowerCase().includes(query) ||
-      episode.movieTitle?.toLowerCase().includes(query)
+      episode.description?.toLowerCase().includes(query)
     )
+    console.log('After search filter:', filtered.length)
   }
 
-  if (selectedMovieId.value) {
-    filtered = filtered.filter(episode => episode.movieId === parseInt(selectedMovieId.value))
-  }
+
 
   if (selectedSeason.value) {
     filtered = filtered.filter(episode => episode.seasonNumber === parseInt(selectedSeason.value))
+    console.log('After season filter:', filtered.length)
   }
 
+  console.log('Final filtered episodes count:', filtered.length)
   return filtered
 })
 
 const paginatedEpisodes = computed(() => {
   const start = (currentPage.value - 1) * itemsPerPage.value
   const end = start + itemsPerPage.value
-  return filteredEpisodes.value.slice(start, end)
+  const paginated = filteredEpisodes.value.slice(start, end)
+  console.log(`Pagination: showing ${start + 1} to ${Math.min(end, filteredEpisodes.value.length)} of ${filteredEpisodes.value.length}`)
+  console.log('Paginated episodes count:', paginated.length)
+  return paginated
 })
 
 const totalPages = computed(() => {
@@ -508,6 +698,47 @@ const availableSeasons = computed(() => {
   return seasons.sort((a, b) => a - b)
 })
 
+const visiblePages = computed(() => {
+  const pages = []
+  const total = totalPages.value
+  const current = currentPage.value
+  
+  if (total <= 7) {
+    // Show all pages if total is 7 or less
+    for (let i = 1; i <= total; i++) {
+      pages.push(i)
+    }
+  } else {
+    // Always show first page
+    pages.push(1)
+    
+    if (current <= 4) {
+      // Show pages 2, 3, 4, 5, ..., last
+      for (let i = 2; i <= 5; i++) {
+        pages.push(i)
+      }
+      pages.push('...')
+      pages.push(total)
+    } else if (current >= total - 3) {
+      // Show 1, ..., last-4, last-3, last-2, last-1, last
+      pages.push('...')
+      for (let i = total - 4; i <= total; i++) {
+        pages.push(i)
+      }
+    } else {
+      // Show 1, ..., current-1, current, current+1, ..., last
+      pages.push('...')
+      for (let i = current - 1; i <= current + 1; i++) {
+        pages.push(i)
+      }
+      pages.push('...')
+      pages.push(total)
+    }
+  }
+  
+  return pages
+})
+
 // Methods
 const loadEpisodes = async () => {
   try {
@@ -515,28 +746,33 @@ const loadEpisodes = async () => {
     error.value = ''
     console.log('Loading episodes from admin API...')
     
-    const response = await adminAPI.episodes.getAll()
+    // Request all episodes with a large page size to get everything at once
+    // Backend expects: page, size, sortBy, sortDir parameters
+    const response = await adminAPI.episodes.getAll({
+      page: 0,
+      size: 1000, // Large size to get all episodes
+      sortBy: 'id',
+      sortDir: 'desc'
+    })
     console.log('Episodes API response:', response)
     
     let episodesData = []
     
-    // Handle different response structures
-    if (Array.isArray(response)) {
-      episodesData = response
-    } else if (response && Array.isArray(response.data)) {
-      episodesData = response.data
-    } else if (response && response.data && Array.isArray(response.data.content)) {
-      // Handle paginated response
+    // Handle Spring Boot Page<EpisodeDTO> response structure
+    // Expected: { "status": "200", "message": "success", "data": { "content": [...], "totalElements": x, "totalPages": y } }
+    if (response && response.data && response.data.content && Array.isArray(response.data.content)) {
+      // Spring Boot paginated response
       episodesData = response.data.content
-    } else if (response && response.data && response.data.episodes && Array.isArray(response.data.episodes)) {
-      // Handle response where episodes are nested in data.episodes
-      episodesData = response.data.episodes
+      console.log('Found paginated response with content array')
+    } else if (Array.isArray(response)) {
+      episodesData = response
+    } else if (response && response.data && Array.isArray(response.data)) {
+      episodesData = response.data
     } else if (response && response.data && typeof response.data === 'object') {
-      // Handle response where data is an object with possible array properties
-      console.log('Data object structure:', Object.keys(response.data))
-      
-      // Try to find an array property that might contain episodes
+      // Handle other response structures
       const dataObj = response.data
+      console.log('Data object structure:', Object.keys(dataObj))
+      
       if (Array.isArray(dataObj.content)) {
         episodesData = dataObj.content
       } else if (Array.isArray(dataObj.episodes)) {
@@ -546,7 +782,6 @@ const loadEpisodes = async () => {
       } else if (Array.isArray(dataObj.list)) {
         episodesData = dataObj.list
       } else {
-        // Log all properties to help debug
         console.log('Available properties in data object:', Object.keys(dataObj))
         console.log('Data object values:', dataObj)
         episodesData = []
@@ -557,7 +792,24 @@ const loadEpisodes = async () => {
     }
     
     console.log('Processed episodes data:', episodesData)
-    episodes.value = episodesData
+    console.log('Total episodes count:', episodesData.length)
+    
+    // Ensure each episode has the required properties
+    episodes.value = episodesData.map(episode => ({
+      ...episode,
+      // Ensure we have these fields for the UI
+      title: episode.title || `Episode ${episode.episodeNumber || 'Unknown'}`,
+      description: episode.description || '',
+      movieTitle: episode.movieTitle || episode.movie?.title || 'Unknown Show',
+      seasonNumber: episode.seasonNumber || 1,
+      episodeNumber: episode.episodeNumber || 1,
+      duration: episode.duration || null,
+      thumbnailUrl: episode.thumbnailUrl || episode.thumbnail || null,
+      videoUrl: episode.videoUrl || episode.url || null
+    }))
+    
+    console.log('Episodes stored in state:', episodes.value.length)
+    console.log('Sample episode:', episodes.value[0])
     
   } catch (err) {
     console.error('Error loading episodes:', err)
@@ -575,7 +827,7 @@ const loadEpisodes = async () => {
 
 const loadTVShows = async () => {
   try {
-    console.log('Loading TV shows for episodes...')
+    console.log('Loading TV shows/movies for episodes...')
     const response = await adminAPI.movies.getAll()
     console.log('TV Shows API response:', response)
     
@@ -609,12 +861,45 @@ const loadTVShows = async () => {
       allMovies = []
     }
     
-    // Filter for TV shows only
-    tvShows.value = allMovies.filter(movie => 
-      movie && (movie.type === 'tv' || movie.categoryName === 'TV Show')
-    )
+    // Filter for TV shows only - based on category structure
+    tvShows.value = allMovies.filter(movie => {
+      if (!movie) return false
+      
+      // Check various possible fields that might indicate TV shows
+      const categoryIndicators = [
+        // Category ID matching (TVshow category has ID: 1)
+        movie.categoryId === 1,
+        movie.category_id === 1,
+        
+        // Category name matching
+        movie.categoryName === 'TVshow',
+        movie.categoryName === 'TV Show',
+        movie.categoryName === 'Series',
+        movie.categoryName === 'TV Series',
+        
+        // Other possible fields
+        movie.type === 'tv',
+        movie.type === 'series',
+        movie.genre === 'TV Show',
+        movie.genre === 'Series', 
+        movie.genre === 'TV Series',
+        movie.category === 'TV Show',
+        movie.category === 'Series',
+        movie.category === 'TV Series',
+        movie.category === 'TVshow'
+      ]
+      
+      // Return true if any indicator matches
+      return categoryIndicators.some(indicator => indicator === true)
+    }) || []
     
-    console.log('Processed TV shows:', tvShows.value)
+    // Initialize filtered TV shows for search
+    filteredTvShows.value = tvShows.value
+    
+    console.log('All movies loaded:', allMovies.length)
+    console.log('Sample movie structure:', allMovies[0])
+    console.log('Filtered TV shows:', tvShows.value.length)
+    console.log('TV shows list:', tvShows.value)
     
   } catch (err) {
     console.error('Error loading TV shows:', err)
@@ -622,21 +907,84 @@ const loadTVShows = async () => {
   }
 }
 
+
+
 const handleImageError = (event) => {
   event.target.src = '/moviehub.png'
+}
+
+// Movie search methods
+const filterMovies = () => {
+  const query = movieSearchQuery.value.toLowerCase().trim()
+  
+  if (query === '') {
+    // Show all TV shows when search is empty
+    filteredTvShows.value = tvShows.value
+  } else {
+    // Filter TV shows based on search query
+    filteredTvShows.value = tvShows.value.filter(movie =>
+      movie.title.toLowerCase().includes(query) ||
+      (movie.genre && movie.genre.toLowerCase().includes(query)) ||
+      (movie.categoryName && movie.categoryName.toLowerCase().includes(query)) ||
+      (movie.year && movie.year.toString().includes(query))
+    )
+  }
+  
+  // Always show dropdown when typing
+  showMovieDropdown.value = true
+}
+
+const selectMovie = (movie) => {
+  formData.value.movieId = movie.id
+  selectedMovieTitle.value = movie.title
+  movieSearchQuery.value = movie.title
+  showMovieDropdown.value = false
+  console.log('Selected movie:', movie.title, 'ID:', movie.id)
+}
+
+// Clear selection
+const clearMovieSelection = () => {
+  formData.value.movieId = ''
+  selectedMovieTitle.value = ''
+  movieSearchQuery.value = ''
+  filteredTvShows.value = tvShows.value
+  showMovieDropdown.value = true
+}
+
+// Close dropdown when clicking outside
+const closeMovieDropdown = () => {
+  showMovieDropdown.value = false
+  
+  // If no movie is selected, clear the search
+  if (!formData.value.movieId) {
+    movieSearchQuery.value = ''
+  } else {
+    // Restore the selected movie title
+    movieSearchQuery.value = selectedMovieTitle.value
+  }
 }
 
 const editEpisode = (episode) => {
   editingEpisode.value = episode
   formData.value = {
-    title: episode.title || '',
-    description: episode.description || '',
     movieId: episode.movieId || '',
     seasonNumber: episode.seasonNumber || 1,
     episodeNumber: episode.episodeNumber || 1,
     duration: episode.duration || '',
     videoUrl: episode.videoUrl || '',
     thumbnailUrl: episode.thumbnailUrl || ''
+  }
+  
+  // Set the selected movie title for display
+  if (episode.movieId) {
+    const selectedMovie = tvShows.value.find(movie => movie.id === episode.movieId)
+    if (selectedMovie) {
+      selectedMovieTitle.value = selectedMovie.title
+      movieSearchQuery.value = selectedMovie.title
+    }
+  } else {
+    selectedMovieTitle.value = ''
+    movieSearchQuery.value = ''
   }
 }
 
@@ -665,10 +1013,6 @@ const deleteEpisode = async (episode) => {
 
 const saveEpisode = async () => {
   try {
-    if (!formData.value.title.trim()) {
-      alert('Please enter an episode title')
-      return
-    }
     if (!formData.value.movieId) {
       alert('Please select a TV show')
       return
@@ -684,9 +1028,8 @@ const saveEpisode = async () => {
       seasonNumber: formData.value.seasonNumber ? parseInt(formData.value.seasonNumber) : 1,
       episodeNumber: formData.value.episodeNumber ? parseInt(formData.value.episodeNumber) : 1,
       duration: formData.value.duration ? parseInt(formData.value.duration) : null,
-      title: formData.value.title.trim(),
       videoUrl: formData.value.videoUrl.trim(),
-      description: formData.value.description ? formData.value.description.trim() : ''
+      thumbnailUrl: formData.value.thumbnailUrl ? formData.value.thumbnailUrl.trim() : null
     }
     if (editingEpisode.value) {
       // Update existing episode
@@ -723,8 +1066,6 @@ const closeForm = () => {
   showAddForm.value = false
   editingEpisode.value = null
   formData.value = {
-    title: '',
-    description: '',
     movieId: '',
     seasonNumber: 1,
     episodeNumber: 1,
@@ -732,6 +1073,11 @@ const closeForm = () => {
     videoUrl: '',
     thumbnailUrl: ''
   }
+  
+  // Reset movie search
+  selectedMovieTitle.value = ''
+  movieSearchQuery.value = ''
+  showMovieDropdown.value = false
 }
 
 const reloadData = async () => {
@@ -741,5 +1087,14 @@ const reloadData = async () => {
 // Lifecycle
 onMounted(() => {
   reloadData()
+  
+  // Add click outside listener for movie dropdown
+  document.addEventListener('click', (event) => {
+    const target = event.target
+    const dropdown = document.querySelector('[data-movie-dropdown]')
+    if (dropdown && !dropdown.contains(target)) {
+      showMovieDropdown.value = false
+    }
+  })
 })
 </script>

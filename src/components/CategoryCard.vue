@@ -12,12 +12,13 @@
     <!-- Background Image -->
     <div class="relative w-full h-full">
       <img
-        :src="category.image || category.bannerImage"
-        :alt="category.name"
-        class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-        @error="handleImageError"
-      />
-      
+  :src="resolveImage(category.image || category.imageUrl)"
+  :alt="category.name"
+  class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+  @error="handleImageError"
+/>
+
+
       <!-- Gradient Overlay -->
       <div 
         :class="[
@@ -27,10 +28,10 @@
             : 'bg-gradient-to-t from-black/80 via-black/30 to-transparent'
         ]"
       ></div>
-      
+
       <!-- Hover Overlay -->
       <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-all duration-500"></div>
-      
+
       <!-- Content -->
       <div 
         :class="[
@@ -48,14 +49,14 @@
         >
           {{ category.name }}
         </h3>
-        
+
         <p 
           v-if="category.description && cardSize === 'large'"
           class="text-white/90 text-sm mb-4 line-clamp-2 drop-shadow-md"
         >
           {{ category.description }}
         </p>
-        
+
         <div 
           :class="[
             'flex items-center gap-2 text-white/80',
@@ -122,15 +123,27 @@ const props = defineProps({
 
 const emit = defineEmits(['click'])
 
+// ✅ Handle missing or invalid images
 const handleImageError = (event) => {
-  event.target.src = '/moviehub.png' // Fallback image
+  event.target.src = '/moviehub.png'
 }
 
+// ✅ Resolve full image URL (support backend URLs or relative paths)
+const resolveImage = (url) => {
+  const img = url || props.category.categoryImageUrl
+  if (!img) return '/moviehub.png'
+  if (img.startsWith('http')) return img
+  return `${import.meta.env.VITE_API_BASE_URL || ''}${img}`
+}
+
+
+// ✅ Format movie count (adds "movies" suffix)
 const formatMovieCount = (count) => {
+  if (count == null) return '0 movies'
   if (count >= 1000) {
     return `${(count / 1000).toFixed(1)}k movies`
   }
-  return `${count} movies`
+  return `${count} movie${count === 1 ? '' : 's'}`
 }
 </script>
 
@@ -160,32 +173,17 @@ const formatMovieCount = (count) => {
   overflow: hidden;
 }
 
-/* Custom glass morphism effect */
 .category-card::before {
   content: '';
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
   border-radius: inherit;
   pointer-events: none;
   z-index: 1;
 }
 
-/* Enhanced hover animation */
 .category-card:hover {
   transform: translateY(-4px) scale(1.02);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .category-card {
-    transition: none;
-  }
-  
-  .category-card:hover {
-    transform: none;
-  }
 }
 </style>

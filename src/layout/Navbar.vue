@@ -67,12 +67,16 @@
 
         <!-- Search and User Actions -->
         <div class="hidden md:flex items-center space-x-4">
-          <!-- Search Bar -->
-          <div class="relative">
+          <!-- Search Bar with Dropdown -->
+          <div class="relative" ref="searchContainer">
             <input 
               type="text" 
               placeholder="Search movies..."
               v-model="searchQuery"
+              @input="onSearchInput"
+              @focus="showSearchDropdown = true"
+              @keydown.escape="closeSearchDropdown"
+              @keydown.enter="handleEnterKey"
               class="backdrop-blur-sm border rounded-full px-4 py-2 pl-10 focus:outline-none focus:ring-2 focus:ring-red-500/50 focus:border-transparent w-64 transition-all duration-200"
               :class="themeStore.isDarkMode 
                 ? 'bg-white/10 border-white/20 text-white placeholder-white/60' 
@@ -83,6 +87,80 @@
                  fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
             </svg>
+
+            <!-- Search Results Dropdown -->
+            <div 
+              v-if="showSearchDropdown && (searchResults.length > 0 || searchQuery.trim().length > 0)"
+              class="absolute top-full left-0 right-0 mt-2 backdrop-blur-md border rounded-lg shadow-lg z-50 max-h-96 overflow-y-auto"
+              :class="themeStore.isDarkMode 
+                ? 'bg-gray-800/90 border-gray-600/50' 
+                : 'bg-white/90 border-gray-200/50'"
+            >
+              <!-- Search Results -->
+              <div v-if="searchResults.length > 0" class="p-2">
+                <div class="text-xs font-semibold mb-2 px-2"
+                     :class="themeStore.isDarkMode ? 'text-gray-300' : 'text-gray-600'">
+                  Movies ({{ searchResults.length }})
+                </div>
+                <div 
+                  v-for="movie in searchResults.slice(0, 8)" 
+                  :key="movie.id"
+                  @click="navigateToMovie(movie)"
+                  class="flex items-center space-x-3 p-2 rounded-lg cursor-pointer transition-colors duration-200"
+                  :class="themeStore.isDarkMode 
+                    ? 'hover:bg-gray-700/50' 
+                    : 'hover:bg-gray-100/80'"
+                >
+                  <img 
+                    :src="movie.poster" 
+                    :alt="movie.title"
+                    class="w-12 h-16 object-cover rounded"
+                    @error="$event.target.src = '/moviehub.png'"
+                  >
+                  <div class="flex-1 min-w-0">
+                    <div class="font-medium text-sm truncate"
+                         :class="themeStore.isDarkMode ? 'text-white' : 'text-gray-900'">
+                      {{ movie.title }}
+                    </div>
+                    <div class="text-xs truncate mt-1"
+                         :class="themeStore.isDarkMode ? 'text-gray-400' : 'text-gray-500'">
+                      {{ movie.year }} • {{ movie.genre }}
+                    </div>
+                  </div>
+                  <div class="flex items-center space-x-1">
+                    <svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                    </svg>
+                    <span class="text-xs"
+                          :class="themeStore.isDarkMode ? 'text-gray-400' : 'text-gray-500'">
+                      {{ movie.rating }}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Show All Results Button -->
+                <div v-if="searchResults.length > 8" class="border-t mt-2 pt-2"
+                     :class="themeStore.isDarkMode ? 'border-gray-600/50' : 'border-gray-200/50'">
+                  <button 
+                    @click="viewAllResults"
+                    class="w-full text-sm py-2 rounded-lg transition-colors duration-200"
+                    :class="themeStore.isDarkMode 
+                      ? 'text-blue-400 hover:bg-gray-700/50' 
+                      : 'text-blue-600 hover:bg-gray-100/80'"
+                  >
+                    View all {{ searchResults.length }} results
+                  </button>
+                </div>
+              </div>
+
+              <!-- No Results -->
+              <div v-else-if="searchQuery.trim().length > 0" class="p-4 text-center">
+                <div class="text-sm"
+                     :class="themeStore.isDarkMode ? 'text-gray-400' : 'text-gray-500'">
+                  No movies found for "{{ searchQuery }}"
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- Theme Toggle -->
@@ -160,18 +238,6 @@
                     </div>
                   </router-link>
                   
-                  <a href="#" class="block px-4 py-2 transition-colors duration-200"
-                     :class="themeStore.isDarkMode 
-                       ? 'text-white/80 hover:text-white hover:bg-white/10' 
-                       : 'text-gray-700/80 hover:text-gray-900 hover:bg-gray-100/50'">Profile</a>
-                  <a href="#" class="block px-4 py-2 transition-colors duration-200"
-                     :class="themeStore.isDarkMode 
-                       ? 'text-white/80 hover:text-white hover:bg-white/10' 
-                       : 'text-gray-700/80 hover:text-gray-900 hover:bg-gray-100/50'">Watchlist</a>
-                  <a href="#" class="block px-4 py-2 transition-colors duration-200"
-                     :class="themeStore.isDarkMode 
-                       ? 'text-white/80 hover:text-white hover:bg-white/10' 
-                       : 'text-gray-700/80 hover:text-gray-900 hover:bg-gray-100/50'">Settings</a>
                   <hr :class="themeStore.isDarkMode ? 'border-white/10' : 'border-gray-200/50'" class="my-2">
                   <button 
                     @click="handleLogout" 
@@ -241,11 +307,15 @@
     >
       <div class="px-4 py-4 space-y-4">
         <!-- Mobile Search -->
-        <div class="relative">
+        <div class="relative" ref="mobileSearchContainer">
           <input 
             type="text" 
             placeholder="Search movies..."
             v-model="searchQuery"
+            @input="onSearchInput"
+            @focus="showMobileSearchDropdown = true"
+            @keydown.escape="closeMobileSearchDropdown"
+            @keydown.enter="handleEnterKey"
             class="w-full backdrop-blur-sm border rounded-full px-4 py-2 pl-10 focus:outline-none focus:ring-2 focus:ring-red-500/50 focus:border-transparent transition-all duration-200"
             :class="themeStore.isDarkMode 
               ? 'bg-white/10 border-white/20 text-white placeholder-white/60' 
@@ -256,6 +326,71 @@
                fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
           </svg>
+
+          <!-- Mobile Search Results Dropdown -->
+          <div 
+            v-if="showMobileSearchDropdown && (searchResults.length > 0 || searchQuery.trim().length > 0)"
+            class="absolute top-full left-0 right-0 mt-2 backdrop-blur-md border rounded-lg shadow-lg z-50 max-h-80 overflow-y-auto"
+            :class="themeStore.isDarkMode 
+              ? 'bg-gray-800/90 border-gray-600/50' 
+              : 'bg-white/90 border-gray-200/50'"
+          >
+            <!-- Mobile Search Results -->
+            <div v-if="searchResults.length > 0" class="p-2">
+              <div class="text-xs font-semibold mb-2 px-2"
+                   :class="themeStore.isDarkMode ? 'text-gray-300' : 'text-gray-600'">
+                Movies ({{ searchResults.length }})
+              </div>
+              <div 
+                v-for="movie in searchResults.slice(0, 5)" 
+                :key="movie.id"
+                @click="navigateToMovieMobile(movie)"
+                class="flex items-center space-x-3 p-2 rounded-lg cursor-pointer transition-colors duration-200"
+                :class="themeStore.isDarkMode 
+                  ? 'hover:bg-gray-700/50' 
+                  : 'hover:bg-gray-100/80'"
+              >
+                <img 
+                  :src="movie.poster" 
+                  :alt="movie.title"
+                  class="w-10 h-14 object-cover rounded"
+                  @error="$event.target.src = '/moviehub.png'"
+                >
+                <div class="flex-1 min-w-0">
+                  <div class="font-medium text-sm truncate"
+                       :class="themeStore.isDarkMode ? 'text-white' : 'text-gray-900'">
+                    {{ movie.title }}
+                  </div>
+                  <div class="text-xs truncate mt-1"
+                       :class="themeStore.isDarkMode ? 'text-gray-400' : 'text-gray-500'">
+                    {{ movie.year }} • {{ movie.genre }}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Show All Results Button -->
+              <div v-if="searchResults.length > 5" class="border-t mt-2 pt-2"
+                   :class="themeStore.isDarkMode ? 'border-gray-600/50' : 'border-gray-200/50'">
+                <button 
+                  @click="viewAllResultsMobile"
+                  class="w-full text-sm py-2 rounded-lg transition-colors duration-200"
+                  :class="themeStore.isDarkMode 
+                    ? 'text-blue-400 hover:bg-gray-700/50' 
+                    : 'text-blue-600 hover:bg-gray-100/80'"
+                >
+                  View all {{ searchResults.length }} results
+                </button>
+              </div>
+            </div>
+
+            <!-- No Results -->
+            <div v-else-if="searchQuery.trim().length > 0" class="p-4 text-center">
+              <div class="text-sm"
+                   :class="themeStore.isDarkMode ? 'text-gray-400' : 'text-gray-500'">
+                No movies found for "{{ searchQuery }}"
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Mobile Navigation Links -->
@@ -325,12 +460,6 @@
         <div class="border-t pt-4 space-y-2"
              :class="themeStore.isDarkMode ? 'border-white/10' : 'border-gray-200/50'">
           <a href="#" class="block py-2 transition-colors duration-200"
-             :class="themeStore.isDarkMode ? 'text-white/80 hover:text-white' : 'text-gray-700/80 hover:text-gray-900'">Profile</a>
-          <a href="#" class="block py-2 transition-colors duration-200"
-             :class="themeStore.isDarkMode ? 'text-white/80 hover:text-white' : 'text-gray-700/80 hover:text-gray-900'">Watchlist</a>
-          <a href="#" class="block py-2 transition-colors duration-200"
-             :class="themeStore.isDarkMode ? 'text-white/80 hover:text-white' : 'text-gray-700/80 hover:text-gray-900'">Settings</a>
-          <a href="#" class="block py-2 transition-colors duration-200"
              :class="themeStore.isDarkMode ? 'text-white/80 hover:text-white' : 'text-gray-700/80 hover:text-gray-900'">Sign Out</a>
         </div>
       </div>
@@ -339,18 +468,27 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
+import { useRouter } from 'vue-router'
 import { useThemeStore } from '../stores/theme.js'
 import { useAuthStore } from '../stores/auth.js'
+import { useMoviesStore } from '../stores/movies.js'
 
+const router = useRouter()
 const searchQuery = ref('')
 const showUserMenu = ref(false)
 const showMobileMenu = ref(false)
+const showSearchDropdown = ref(false)
+const showMobileSearchDropdown = ref(false)
 const userMenuRef = ref(null)
+const searchContainer = ref(null)
+const mobileSearchContainer = ref(null)
+const searchResults = ref([])
 
 // Use stores
 const themeStore = useThemeStore()
 const authStore = useAuthStore()
+const moviesStore = useMoviesStore()
 
 // Computed classes for navbar based on theme
 const navbarClasses = computed(() => {
@@ -360,6 +498,77 @@ const navbarClasses = computed(() => {
     return 'bg-white/80 backdrop-blur-md border-b border-gray-200/50 shadow-lg'
   }
 })
+
+// Load movies data on mount
+onMounted(async () => {
+  document.addEventListener('click', handleClickOutside)
+  
+  // Load movies if not already loaded
+  if (moviesStore.allMovies.length === 0) {
+    console.log('Loading movies from navbar...')
+    try {
+      await moviesStore.fetchMovies()
+      console.log('Movies loaded successfully:', moviesStore.allMovies.length)
+    } catch (error) {
+      console.error('Failed to load movies in navbar:', error)
+    }
+  } else {
+    console.log('Movies already loaded:', moviesStore.allMovies.length)
+  }
+})
+
+// Search functionality
+const onSearchInput = () => {
+  if (searchQuery.value.trim().length > 0) {
+    // Use the store's searchMovies method for consistency
+    searchResults.value = moviesStore.searchMovies(searchQuery.value)
+    console.log('Search results:', searchResults.value.length, 'for query:', searchQuery.value)
+  } else {
+    searchResults.value = []
+  }
+}
+
+const closeSearchDropdown = () => {
+  showSearchDropdown.value = false
+}
+
+const closeMobileSearchDropdown = () => {
+  showMobileSearchDropdown.value = false
+}
+
+const navigateToMovie = (movie) => {
+  closeSearchDropdown()
+  router.push(`/movie/${movie.id}`)
+}
+
+const navigateToMovieMobile = (movie) => {
+  closeMobileSearchDropdown()
+  closeMobileMenu()
+  router.push(`/movie/${movie.id}`)
+}
+
+const viewAllResults = () => {
+  closeSearchDropdown()
+  router.push(`/movies?search=${encodeURIComponent(searchQuery.value)}`)
+}
+
+const viewAllResultsMobile = () => {
+  closeMobileSearchDropdown()
+  closeMobileMenu()
+  router.push(`/movies?search=${encodeURIComponent(searchQuery.value)}`)
+}
+
+const handleEnterKey = () => {
+  if (searchQuery.value.trim().length > 0) {
+    if (searchResults.value.length === 1) {
+      // If only one result, go directly to that movie
+      navigateToMovie(searchResults.value[0])
+    } else {
+      // Otherwise, go to movies page with search
+      viewAllResults()
+    }
+  }
+}
 
 const toggleUserMenu = () => {
   showUserMenu.value = !showUserMenu.value
@@ -380,16 +589,20 @@ const handleLogout = () => {
   // router.push('/')
 }
 
-// Close user menu when clicking outside
+// Close dropdowns when clicking outside
 const handleClickOutside = (event) => {
   if (userMenuRef.value && !userMenuRef.value.contains(event.target)) {
     showUserMenu.value = false
   }
+  
+  if (searchContainer.value && !searchContainer.value.contains(event.target)) {
+    showSearchDropdown.value = false
+  }
+  
+  if (mobileSearchContainer.value && !mobileSearchContainer.value.contains(event.target)) {
+    showMobileSearchDropdown.value = false
+  }
 }
-
-onMounted(() => {
-  document.addEventListener('click', handleClickOutside)
-})
 
 onUnmounted(() => {
   document.removeEventListener('click', handleClickOutside)

@@ -346,17 +346,17 @@ export const adminAPI = {
 
   // Categories Management
   categories: {
-    getAll: () => apiCall('/admin/categories'),
-    getById: (categoryId) => apiCall(`/admin/categories/${categoryId}`),
-    create: (categoryData) => apiCall('/admin/categories', {
+    getAll: () => apiCall('/categories'),
+    getById: (categoryId) => apiCall(`/categories/${categoryId}`),
+    create: (categoryData) => apiCall('/categories', {
       method: 'POST',
       body: JSON.stringify(categoryData)
     }),
-    update: (categoryId, categoryData) => apiCall(`/admin/categories/${categoryId}`, {
+    update: (categoryId, categoryData) => apiCall(`/categories/${categoryId}`, {
       method: 'PUT',
       body: JSON.stringify(categoryData)
     }),
-    delete: (categoryId) => apiCall(`/admin/categories/${categoryId}`, {
+    delete: (categoryId) => apiCall(`/categories/${categoryId}`, {
       method: 'DELETE'
     })
   },

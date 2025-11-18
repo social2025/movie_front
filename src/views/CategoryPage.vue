@@ -174,10 +174,11 @@ const popularCategories = computed(() => {
     .map(category => ({
       ...category,
       description: `Discover amazing ${category.name.toLowerCase()} movies and shows`,
-      bannerImage: `https://images.unsplash.com/photo-1489599263746-c5e02a1d4f64?w=600&h=300&fit=crop`,
+      bannerImage: category.categoryImageUrl,
       isTrending: category.movieCount > 10, // Mark as trending if many movies
     }))
 })
+
 
 const filteredPopularCategories = computed(() => {
   if (!searchQuery.value) return popularCategories.value

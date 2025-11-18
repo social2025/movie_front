@@ -72,7 +72,11 @@ export const useMoviesStore = defineStore('movies', {
 
     // Get unique genres for filtering
     uniqueGenres: (state) => {
-      const genres = state.movies.map(movie => movie.genre)
+      const genres = []
+      state.movies.forEach(movie => {
+        if (movie.genre) genres.push(movie.genre)
+        if (movie.categoryName) genres.push(movie.categoryName)
+      })
       return [...new Set(genres)].sort()
     },
 
@@ -241,6 +245,7 @@ export const useMoviesStore = defineStore('movies', {
           // Additional API fields
           categoryId: movie.categoryId,
           categoryName: movie.categoryName,
+          categoryImage: movie.categoryImageUrl,
           thumbnailUrl: movie.thumbnailUrl,
           releaseYear: movie.releaseYear,
           price: movie.price,
@@ -332,29 +337,31 @@ export const useMoviesStore = defineStore('movies', {
 
         // Transform function for consistent data format
         const transformMovies = (response) => {
-          if (!response.data || !Array.isArray(response.data)) return []
-          return response.data.map(movie => ({
-            id: movie.id,
-            title: movie.title,
-            poster: movie.thumbnailUrl || '/moviehub.png',
-            rating: movie.rating || 0,
-            year: movie.releaseYear || new Date().getFullYear(),
-            genre: movie.categoryName || 'Unknown',
-            duration: movie.duration || 'N/A',
-            quality: movie.quality || 'HD',
-            type: movie.categoryName === 'TV Show' ? 'tv' : 'movie',
-            description: movie.description || 'No description available',
-            isFavorite: false,
-            isInWatchlist: false,
-            categoryId: movie.categoryId,
-            categoryName: movie.categoryName,
-            thumbnailUrl: movie.thumbnailUrl,
-            releaseYear: movie.releaseYear,
-            price: movie.price,
-            free: movie.free,
-            videoUrl: movie.videoUrl // Add the video URL from API
-          }))
-        }
+  if (!response.data || !Array.isArray(response.data)) return []
+  return response.data.map(movie => ({
+    id: movie.id,
+    title: movie.title,
+    poster: movie.thumbnailUrl || '/moviehub.png',
+    rating: movie.rating || 0,
+    year: movie.releaseYear || new Date().getFullYear(),
+    genre: movie.categoryName || 'Unknown',
+    duration: movie.duration || 'N/A',
+    quality: movie.quality || 'HD',
+    type: movie.categoryName === 'TV Show' ? 'tv' : 'movie',
+    description: movie.description || 'No description available',
+    isFavorite: false,
+    isInWatchlist: false,
+    categoryId: movie.categoryId,
+    categoryName: movie.categoryName,
+    categoryImage: movie.categoryImageUrl, // ✅ Added here
+    thumbnailUrl: movie.thumbnailUrl,
+    releaseYear: movie.releaseYear,
+    price: movie.price,
+    free: movie.free,
+    videoUrl: movie.videoUrl
+  }))
+}
+
 
         // Process results and assign to state
         results.forEach((result, index) => {
@@ -490,7 +497,8 @@ export const useMoviesStore = defineStore('movies', {
       return this.movies.filter(movie =>
         movie.title.toLowerCase().includes(searchTerm) ||
         movie.description.toLowerCase().includes(searchTerm) ||
-        movie.genre.toLowerCase().includes(searchTerm)
+        movie.genre.toLowerCase().includes(searchTerm) ||
+        (movie.categoryName && movie.categoryName.toLowerCase().includes(searchTerm))
       )
     },
 
@@ -503,12 +511,16 @@ export const useMoviesStore = defineStore('movies', {
         movies = movies.filter(movie =>
           movie.title.toLowerCase().includes(searchTerm) ||
           movie.description.toLowerCase().includes(searchTerm) ||
-          movie.genre.toLowerCase().includes(searchTerm)
+          movie.genre.toLowerCase().includes(searchTerm) ||
+          (movie.categoryName && movie.categoryName.toLowerCase().includes(searchTerm))
         )
       }
 
       if (filters.genre) {
-        movies = movies.filter(movie => movie.genre === filters.genre)
+        movies = movies.filter(movie => 
+          movie.genre.toLowerCase().includes(filters.genre.toLowerCase()) ||
+          (movie.categoryName && movie.categoryName.toLowerCase().includes(filters.genre.toLowerCase()))
+        )
       }
 
       if (filters.year) {
@@ -551,7 +563,7 @@ export const useMoviesStore = defineStore('movies', {
           id: category.id,
           name: category.name,
           // Add default values for UI compatibility
-          image: `https://images.unsplash.com/photo-1489599263746-c5e02a1d4f64?w=300&h=300&fit=crop`, // Default image
+          image: category.imageUrl, // Default image
           movieCount: 0, // Will be calculated from movies
           isTrending: false,
           isNew: false,
